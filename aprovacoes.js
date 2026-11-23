@@ -200,6 +200,13 @@
   /* início da descrição da edificação (a Isys completa) */
   function descAuto(){
     var D=ST.dados, tipo=(ST.proj&&ST.proj.tipo)||'', and=parseInt(D.andares,10)||1, q=parseInt(D.quartos,10)||0, u=parseInt(D.unidades,10)||0;
+    /* unifamiliar com mais de uma casa: cita as unidades e os dormitórios de cada casa (sem somar) */
+    if(ehCasas()){ var QD=lerCasas(D.quartos_casas), nU=nUnid();
+      var s2=nU+' unidades unifamiliares '+(and<=1?'térreas':'com '+and+' pavimentos');
+      if(QD.length===nU && QD.every(function(v){ return v>0; })){
+        var it=QD.map(function(v,i){ return 'Casa '+(i+1)+' com '+v+(v===1?' dormitório':' dormitórios'); });
+        s2+=' ('+it.slice(0,-1).join(', ')+' e '+it[it.length-1]+')'; }
+      return s2+', '; }
     var s=/multi/i.test(tipo)?'Edificação multifamiliar'+(u>1?' com '+u+' unidades,':''):/comerc/i.test(tipo)?'Edificação comercial':/mist/i.test(tipo)?'Edificação de uso misto (residencial e comercial)':'Edificação unifamiliar';
     s+=(and<=1?' térrea':' com '+and+' pavimentos');
     if(q && !/comerc/i.test(tipo)) s+=(and<=1?' com ':', ')+q+(q===1?' dormitório':' dormitórios');
@@ -618,7 +625,23 @@
     rotulo('Proprietário',b(D.prop_nome,30).toUpperCase()+', CPF: '+b(D.prop_cpf,14)+'.');
     trocar('Local:',1,' '+endObra);
     trocar('Área total da edificação:',1,' '+b(D.area,8)+' m²');
-    rotulo('População:',popTxt);
+    /* unifamiliar com mais de uma casa: população calculada separadamente por casa (casas iguais ficam juntas) */
+    var GPop=(function(){ var q=lerCasas(D.quartos_casas), n=Math.max(1,parseInt(D.unidades,10)||1);
+      if(/multi|comerc|mist/i.test(tipo) || n<2 || q.length!==n || !q.every(function(v){ return v>0; })) return null;
+      var G=[]; q.forEach(function(v,i){ var g=G.filter(function(x){ return x.q===v; })[0]; if(!g){ g={q:v,n:[]}; G.push(g); } g.n.push(i+1); }); return G; })();
+    var nomesG=function(n){ return n.length===1?'Casa '+n[0]:'Casas '+n.slice(0,-1).join(', ')+' e '+n[n.length-1]; };
+    var dormG=function(q){ return q+(q===1?' dormitório':' dormitórios'); };
+    if(!GPop) rotulo('População:',popTxt);
+    else {
+      var valP='2 pessoas por dormitório'; rotulo('População:',valP);
+      var pPop=paras[cur-1], vEsc=xmlEsc(valP), totPop=0;
+      var linhasPop=GPop.map(function(g){ var N=2*g.q; totPop+=N*g.n.length;
+        return nomesG(g.n)+(g.n.length>1?' – cada uma com ':' – ')+dormG(g.q)+': 2 x '+g.q+' = '+N+' contribuintes'+(g.n.length>1?' cada':''); });
+      linhasPop.push('Total: '+totPop+' contribuintes');
+      /* cada linha nova repete o parágrafo, sem o rótulo em negrito e sem a numeração do item (alinhada ao texto do 1.x) */
+      var basePop=pPop.novo.replace(/<w:numPr>[\s\S]*?<\/w:numPr>/,'').replace(/<w:ind [^>]*\/>/,'<w:ind w:left="851" w:firstLine="0"/>');
+      pPop.novo+=linhasPop.map(function(l){ return basePop.replace(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g,function(t,tx){ return '<w:t xml:space="preserve">'+(tx.trim()===vEsc?xmlEsc(l):'')+'</w:t>'; }); }).join('');
+    }
     /* 2.1 água fria — descrição: torneiras de jardim, reservatório(s), cisterna e água quente */
     (function(){
       var EXT=['','uma','duas','três','quatro','cinco','seis','sete','oito','nove','dez'];
@@ -722,9 +745,20 @@
       trocar('Sistema local de tratamento.',0,eteM?'ETE (estação de tratamento de esgoto) do condomínio/loteamento.':'Rede coletora pública de esgoto (CASAN).');
       var pSC=achar('Sistema composto por'); editar(pSC,0,['(Não aplicável a este projeto)']); semBrancoAntes(pSC);
       apagarAte('Cálculo de contribuição diária');
-      trocar('População = ',0,'População = '+c.N+' habitantes.');
-      trocar('Contribuição por pessoa',0,contribPP);
-      trocar('Valores Mínimos = (',0,'Valores Mínimos = '+parc(160,40)+' = '+nf(c.contrib,0)+' Litros.');
+      if(!GPop){
+        trocar('População = ',0,'População = '+c.N+' habitantes.');
+        trocar('Contribuição por pessoa',0,contribPP);
+        trocar('Valores Mínimos = (',0,'Valores Mínimos = '+parc(160,40)+' = '+nf(c.contrib,0)+' Litros.');
+      } else {
+        /* várias casas: contribuição por pessoa uma vez e, depois, população e valores de cada casa */
+        var pPR=achar('População = '), pCP=achar('Contribuição por pessoa'), pVR=achar('Valores Mínimos = (');
+        var iVR=paras.indexOf(pVR), brR=(paras[iVR+1]&&!paras[iVR+1].tx.trim())?paras[iVR+1].xml:'';
+        var rotR=(paras.filter(function(x){ return x.tx.trim()==='FOSSA SÉPTICA'; })[0]||{}).xml||pPR.xml;
+        pPR.novo=linhaP(pCP.xml,contribPP)+GPop.map(function(g){ var N=2*g.q;
+          return brR+linhaP(rotR,nomesG(g.n)+(g.n.length>1?' – cada uma com ':' – ')+dormG(g.q)+':')
+            +linhaP(pPR.xml,'População = '+N+' habitantes.')+linhaP(pVR.xml,'Valores Mínimos = ('+N+' hab. x 160 litros/dia) = '+nf(N*160,0)+' Litros.'); }).join('');
+        pCP.novo=''; pVR.novo='';
+      }
       trocar('Dimensionamento das unidades do sistema de tratamento de esgoto',0,'Dimensionamento das unidades do sistema de tratamento de esgoto.');
       var pNA=achar('FOSSA SÉPTICA'); pNA.novo=naXml; semBrancoAntes(pNA);
       apagarAte('Dimensões úteis adotadas');
