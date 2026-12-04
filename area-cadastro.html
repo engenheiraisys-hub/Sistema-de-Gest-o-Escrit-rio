@@ -46,6 +46,7 @@
   .role[aria-selected="true"]{color:var(--ink)}
   .role[aria-selected="true"]::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:1px;background:var(--ink)}
   .roles .sep{width:1px;height:15px;background:var(--hair)}
+  .field label .opc{text-transform:none;letter-spacing:0;color:var(--ink-3)}
 
   .grp-label{font-family:var(--display);font-weight:500;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);margin:26px 0 16px}
   .grp-label:first-of-type{margin-top:0}
@@ -114,6 +115,12 @@
 
       <!-- CADASTRO DO CLIENTE -->
       <div class="only-cliente">
+        <div class="roles" role="radiogroup" aria-label="Tipo de pessoa">
+          <button type="button" class="role" role="radio" aria-selected="true" aria-checked="true" data-tp="pf">pessoa física</button>
+          <span class="sep" aria-hidden="true"></span>
+          <button type="button" class="role" role="radio" aria-selected="false" aria-checked="false" data-tp="pj">pessoa jurídica</button>
+        </div>
+        <div class="only-pf">
         <p class="grp-label">dados do cliente</p>
         <div class="grid">
           <div class="field full"><label>Nome completo / Empresa</label><input id="c-nome" type="text" autocomplete="name" placeholder="Nome ou razão social"></div>
@@ -136,6 +143,43 @@
           <div class="field full"><label>Endereço</label><input id="c-end" type="text" placeholder="Rua, nº"></div>
           <div class="field"><label>Bairro</label><input id="c-bairro" type="text" placeholder="Bairro"></div>
           <div class="field"><label>Código postal (CEP)</label><input id="c-cep" type="text" placeholder="00000-000"></div>
+        </div>
+        </div>
+
+        <!-- PESSOA JURÍDICA: empresa + representante legal -->
+        <div class="only-pj" hidden>
+          <p class="grp-label">dados da empresa</p>
+          <div class="grid">
+            <div class="field full"><label>Razão social</label><input id="j-razao" type="text" autocomplete="organization" placeholder="Nome empresarial, como no CNPJ"></div>
+            <div class="field full"><label>Nome fantasia <span class="opc">(opcional)</span></label><input id="j-fantasia" type="text" placeholder="Se houver"></div>
+            <div class="field full"><label>CNPJ</label><input id="j-cnpj" type="text" placeholder="00.000.000/0000-00"></div>
+            <div class="field full"><label>Inscrição estadual / municipal <span class="opc">(opcional)</span></label><input id="j-ie" type="text" placeholder="Se houver"></div>
+            <div class="field"><label>Telefone</label><input id="j-fone" type="text" autocomplete="tel" placeholder="(48) 9••••-••••"></div>
+            <div class="field"><label>E-mail</label><input id="j-email" type="email" autocomplete="email" placeholder="contato@empresa.com"></div>
+            <div class="field"><label>País / região</label><select id="j-pais"><option>Brasil</option><option>Portugal</option><option>Argentina</option><option>Estados Unidos</option><option>Outro</option></select></div>
+            <div class="field"><label>Cidade</label><input id="j-cidade" type="text" placeholder="Cidade"></div>
+            <div class="field full"><label>Endereço da sede</label><input id="j-end" type="text" placeholder="Rua, nº"></div>
+            <div class="field"><label>Bairro</label><input id="j-bairro" type="text" placeholder="Bairro"></div>
+            <div class="field"><label>Código postal (CEP)</label><input id="j-cep" type="text" placeholder="00000-000"></div>
+          </div>
+
+          <p class="grp-label">representante legal</p>
+          <div class="grid">
+            <div class="field full"><label>Nome completo</label><input id="r-nome" type="text" autocomplete="name" placeholder="Quem assina pela empresa"></div>
+            <div class="field full"><label>Cargo</label><input id="r-cargo" type="text" placeholder="Ex.: sócio-administrador"></div>
+            <div class="field full"><label>Data de nascimento</label>
+              <div class="dob">
+                <input id="r-dia" type="text" inputmode="numeric" maxlength="2" placeholder="Dia" aria-label="Dia">
+                <select id="r-mes" aria-label="Mês"><option value="">Mês</option><option>Janeiro</option><option>Fevereiro</option><option>Março</option><option>Abril</option><option>Maio</option><option>Junho</option><option>Julho</option><option>Agosto</option><option>Setembro</option><option>Outubro</option><option>Novembro</option><option>Dezembro</option></select>
+                <input id="r-ano" type="text" inputmode="numeric" maxlength="4" placeholder="Ano" aria-label="Ano">
+              </div>
+            </div>
+            <div class="field"><label>CPF</label><input id="r-cpf" type="text" placeholder="000.000.000-00"></div>
+            <div class="field"><label>RG</label><input id="r-rg" type="text" placeholder="0.000.000"></div>
+            <div class="field"><label>Nacionalidade</label><input id="r-nac" type="text" value="Brasileiro(a)"></div>
+            <div class="field"><label>Profissão</label><input id="r-prof" type="text" placeholder="Profissão"></div>
+            <div class="field"><label>Estado civil</label><select id="r-ec"><option value="">Selecione…</option><option>Solteiro(a)</option><option>Casado(a)</option><option>Divorciado(a)</option><option>Viúvo(a)</option><option>União estável</option></select></div>
+          </div>
         </div>
       </div>
 
@@ -223,17 +267,31 @@
     var h=(location.hash||'').replace('#','');
     setRole(h==='equipe-convite'?'colaborador':'cliente');
 
+    /* cliente: pessoa física ou jurídica (PJ = dados da empresa + representante legal) */
+    var tipoPessoa='pf', tpBtns=document.querySelectorAll('.only-cliente .role[data-tp]');
+    function setTipo(tp){
+      tipoPessoa=tp;
+      tpBtns.forEach(function(b){ var on=b.dataset.tp===tp; b.setAttribute('aria-selected',on?'true':'false'); b.setAttribute('aria-checked',on?'true':'false'); });
+      document.querySelector('.only-pf').hidden=(tp==='pj');
+      document.querySelector('.only-pj').hidden=(tp!=='pj');
+      note.textContent='';
+    }
+    tpBtns.forEach(function(b){ b.addEventListener('click',function(){ setTipo(b.dataset.tp); }); });
+
     var MES2NUM={Janeiro:1,Fevereiro:2,'Março':3,Abril:4,Maio:5,Junho:6,Julho:7,Agosto:8,Setembro:9,Outubro:10,Novembro:11,Dezembro:12};
     function val(id){ var el=document.getElementById(id); return el?el.value.trim():''; }
     form.addEventListener('submit',async function(e){
       e.preventDefault();
-      var isColab=(current==='colaborador');
-      var nome=document.getElementById(isColab?'k-nome':'c-nome').value.trim();
-      var email=document.getElementById(isColab?'k-email':'c-email').value.trim();
+      var isColab=(current==='colaborador'), isPJ=(!isColab && tipoPessoa==='pj');
+      var nome=document.getElementById(isColab?'k-nome':(isPJ?'j-razao':'c-nome')).value.trim();
+      var email=document.getElementById(isColab?'k-email':(isPJ?'j-email':'c-email')).value.trim();
       var s1=document.getElementById('f-senha').value, s2=document.getElementById('f-senha2').value;
       note.className='note';
       // todos os campos são obrigatórios
-      var obrig = isColab
+      var obrig = isPJ
+        ? [['j-razao','a razão social'],['j-cnpj','o CNPJ'],['j-fone','o telefone'],['j-email','o e-mail'],['j-pais','o país'],['j-cidade','a cidade'],['j-end','o endereço da sede'],['j-bairro','o bairro'],['j-cep','o CEP'],
+           ['r-nome','o nome do representante legal'],['r-cargo','o cargo do representante'],['r-dia','o dia de nascimento do representante'],['r-mes','o mês de nascimento do representante'],['r-ano','o ano de nascimento do representante'],['r-cpf','o CPF do representante'],['r-rg','o RG do representante'],['r-nac','a nacionalidade do representante'],['r-prof','a profissão do representante'],['r-ec','o estado civil do representante']]
+        : isColab
         ? [['k-nome','o nome completo'],['k-dia','o dia de nascimento'],['k-mes','o mês de nascimento'],['k-ano','o ano de nascimento'],['k-funcao','a função'],['k-cpf','o CPF'],['k-rg','o RG'],['k-email','o e-mail'],['k-fone','o telefone'],['k-end','o endereço'],['k-cep','o CEP']]
         : [['c-nome','o nome / empresa'],['c-dia','o dia de nascimento'],['c-mes','o mês de nascimento'],['c-ano','o ano de nascimento'],['c-cpf','o CPF / CNPJ'],['c-rg','o RG'],['c-nac','a nacionalidade'],['c-prof','a profissão'],['c-ec','o estado civil'],['c-fone','o telefone'],['c-email','o e-mail'],['c-pais','o país'],['c-cidade','a cidade'],['c-end','o endereço'],['c-bairro','o bairro'],['c-cep','o CEP']];
       for(var i=0;i<obrig.length;i++){ if(!val(obrig[i][0])){ note.textContent='Preencha '+obrig[i][1]+'.'; document.getElementById(obrig[i][0]).focus(); return; } }
@@ -242,9 +300,15 @@
       if(s1!==s2){ note.textContent='As senhas não conferem.'; return; }
       if(!document.getElementById('agree').checked){ note.textContent='É preciso aceitar a Política de Privacidade para concluir o cadastro.'; return; }
       var nascimento='';
-      var dPre=isColab?'k-':'c-'; var dia=val(dPre+'dia'), mes=MES2NUM[val(dPre+'mes')], ano=val(dPre+'ano');
+      var dPre=isColab?'k-':(isPJ?'r-':'c-'); var dia=val(dPre+'dia'), mes=MES2NUM[val(dPre+'mes')], ano=val(dPre+'ano');
       if(dia&&mes&&ano){ nascimento=ano+'-'+String(mes).padStart(2,'0')+'-'+String(dia).padStart(2,'0'); }
-      var dados = isColab
+      /* PJ: razão social e CNPJ vão nos campos de nome e CPF/CNPJ da ficha; o representante vai separado
+         (a data de nascimento dele fica só no representante, não na ficha da empresa) */
+      var dados = isPJ
+        ? { tipo_pessoa:'pj', nome:nome, email:email, telefone:val('j-fone'), cpf_cnpj:val('j-cnpj'), pais:val('j-pais'), cidade:val('j-cidade'), endereco:val('j-end'), bairro:val('j-bairro'), cep:val('j-cep'),
+            empresa:{ fantasia:val('j-fantasia'), ie:val('j-ie') },
+            representante:{ nome:val('r-nome'), cargo:val('r-cargo'), cpf:val('r-cpf'), rg:val('r-rg'), nacionalidade:val('r-nac'), profissao:val('r-prof'), estado_civil:val('r-ec'), nascimento:nascimento } }
+        : isColab
         ? { nome:nome, email:email, funcao:val('k-funcao'), cpf:val('k-cpf'), rg:val('k-rg'), telefone:val('k-fone'), endereco:val('k-end'), cep:val('k-cep'), nascimento:nascimento }
         : { nome:nome, email:email, telefone:val('c-fone'), cpf_cnpj:val('c-cpf'), rg:val('c-rg'), nacionalidade:val('c-nac'), profissao:val('c-prof'), estado_civil:val('c-ec'), nascimento:nascimento, pais:val('c-pais'), cidade:val('c-cidade'), endereco:val('c-end'), bairro:val('c-bairro'), cep:val('c-cep') };
       var btn=form.querySelector('button[type=submit]'); if(btn){ btn.disabled=true; }

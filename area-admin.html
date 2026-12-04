@@ -259,6 +259,8 @@
   .field{display:flex;flex-direction:column}
   .field.full{grid-column:1 / -1}
   .dob{display:grid;grid-template-columns:1fr 2fr 1fr;gap:12px}
+  /* ficha do cliente: campos de pessoa física x jurídica */
+  #view-cliente .form-grid:not(.is-pj) .d-so-pj,#view-cliente .form-grid.is-pj .d-so-pf{display:none}
   .field label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);margin-bottom:9px}
   .field input,.field select,.field textarea{width:100%;font-family:var(--sans);font-weight:300;font-size:15px;color:var(--ink);background:transparent;border:none;border-bottom:1px solid var(--hair);padding:8px 0;transition:border-color .2s}
   .field input::placeholder,.field textarea::placeholder{color:var(--ink-3)}
@@ -1857,19 +1859,22 @@
     <p class="sec-label">dados do cliente</p>
     <div class="adm-panel">
       <div class="form-grid">
-        <div class="field full"><label>Nome completo / Empresa</label><input id="d-nome" type="text"></div>
-        <div class="field full"><label>Data de nascimento</label>
+        <div class="field full"><label>Tipo</label><select id="d-tipo"><option value="pf">Pessoa física</option><option value="pj">Pessoa jurídica (empresa)</option></select></div>
+        <div class="field full"><label id="d-nome-lb">Nome completo / Empresa</label><input id="d-nome" type="text"></div>
+        <div class="field d-so-pj"><label>Nome fantasia</label><input id="d-fantasia" type="text"></div>
+        <div class="field d-so-pj"><label>Inscrição estadual / municipal</label><input id="d-ie" type="text"></div>
+        <div class="field full d-so-pf"><label>Data de nascimento</label>
           <div class="dob">
             <input id="d-dia" type="text" inputmode="numeric" maxlength="2" aria-label="Dia" placeholder="Dia">
             <select id="d-mes" aria-label="Mês"><option value="">Mês</option><option>Janeiro</option><option>Fevereiro</option><option>Março</option><option>Abril</option><option>Maio</option><option>Junho</option><option>Julho</option><option>Agosto</option><option>Setembro</option><option>Outubro</option><option>Novembro</option><option>Dezembro</option></select>
             <input id="d-ano" type="text" inputmode="numeric" maxlength="4" aria-label="Ano" placeholder="Ano">
           </div>
         </div>
-        <div class="field"><label>CPF / CNPJ</label><input id="d-doc" type="text"></div>
-        <div class="field"><label>RG</label><input id="d-rg" type="text"></div>
-        <div class="field"><label>Nacionalidade</label><input id="d-nac" type="text"></div>
-        <div class="field"><label>Profissão</label><input id="d-prof" type="text"></div>
-        <div class="field"><label>Estado civil</label><select id="d-ec"><option value="">Selecione…</option><option>Solteiro(a)</option><option>Casado(a)</option><option>Divorciado(a)</option><option>Viúvo(a)</option><option>União estável</option></select></div>
+        <div class="field"><label id="d-doc-lb">CPF / CNPJ</label><input id="d-doc" type="text"></div>
+        <div class="field d-so-pf"><label>RG</label><input id="d-rg" type="text"></div>
+        <div class="field d-so-pf"><label>Nacionalidade</label><input id="d-nac" type="text"></div>
+        <div class="field d-so-pf"><label>Profissão</label><input id="d-prof" type="text"></div>
+        <div class="field d-so-pf"><label>Estado civil</label><select id="d-ec"><option value="">Selecione…</option><option>Solteiro(a)</option><option>Casado(a)</option><option>Divorciado(a)</option><option>Viúvo(a)</option><option>União estável</option></select></div>
         <div class="field"><label>Telefone</label><input id="d-fone" type="text"></div>
         <div class="field full"><label>E-mail</label><input id="d-email" type="email"></div>
         <div class="field"><label>País / região</label><select id="d-pais"><option>Brasil</option><option>Portugal</option><option>Argentina</option><option>Estados Unidos</option><option>Outro</option></select></div>
@@ -1877,6 +1882,22 @@
         <div class="field full"><label>Endereço</label><input id="d-end" type="text"></div>
         <div class="field"><label>Bairro</label><input id="d-bairro" type="text"></div>
         <div class="field"><label>Código postal (CEP)</label><input id="d-cep" type="text"></div>
+        <!-- pessoa jurídica: representante legal -->
+        <p class="sec-label field full d-so-pj" style="margin:18px 0 0">representante legal</p>
+        <div class="field full d-so-pj"><label>Nome completo</label><input id="d-r-nome" type="text"></div>
+        <div class="field d-so-pj"><label>Cargo</label><input id="d-r-cargo" type="text" placeholder="Ex.: sócio-administrador"></div>
+        <div class="field d-so-pj"><label>Data de nascimento</label>
+          <div class="dob">
+            <input id="d-r-dia" type="text" inputmode="numeric" maxlength="2" aria-label="Dia" placeholder="Dia">
+            <select id="d-r-mes" aria-label="Mês"><option value="">Mês</option><option>Janeiro</option><option>Fevereiro</option><option>Março</option><option>Abril</option><option>Maio</option><option>Junho</option><option>Julho</option><option>Agosto</option><option>Setembro</option><option>Outubro</option><option>Novembro</option><option>Dezembro</option></select>
+            <input id="d-r-ano" type="text" inputmode="numeric" maxlength="4" aria-label="Ano" placeholder="Ano">
+          </div>
+        </div>
+        <div class="field d-so-pj"><label>CPF</label><input id="d-r-cpf" type="text"></div>
+        <div class="field d-so-pj"><label>RG</label><input id="d-r-rg" type="text"></div>
+        <div class="field d-so-pj"><label>Nacionalidade</label><input id="d-r-nac" type="text"></div>
+        <div class="field d-so-pj"><label>Profissão</label><input id="d-r-prof" type="text"></div>
+        <div class="field d-so-pj"><label>Estado civil</label><select id="d-r-ec"><option value="">Selecione…</option><option>Solteiro(a)</option><option>Casado(a)</option><option>Divorciado(a)</option><option>Viúvo(a)</option><option>União estável</option></select></div>
       </div>
       <p class="adm-note">Somente o administrador edita os dados cadastrais (clique em <b>editar cadastro</b> no fim). Os valores de cada obra ficam no <b>projeto</b> (o cliente pode ter vários).</p>
     </div>
@@ -2472,6 +2493,7 @@
       <div class="tk-acts" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;padding-top:20px;border-top:1px solid var(--hair-soft)">
         <button class="pill solid sm" type="button" id="tarefa-inserir"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>salvar tarefa</button>
         <button class="pill sm" type="button" id="tarefa-concluir" style="background:var(--green);border:1px solid var(--green);color:#fff"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>concluir tarefa</button>
+        <button class="pill ghost sm" type="button" id="tarefa-revisao" style="grid-column:1/-1" title="Desmarca o checklist e volta o cartão para A fazer"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>revisão (refazer o checklist)</button>
         <button class="pill ghost sm" type="button" id="tarefa-remove" style="color:var(--red);border-color:#e6c9c4"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>excluir</button>
         <button class="pill ghost sm" type="button" id="tarefa-back"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>fechar</button>
         <span class="note" id="tarefa-note" style="grid-column:1/-1;margin:2px 0 0"></span>
@@ -3894,7 +3916,7 @@
         if(fim.getTime()<wStart || ini.getTime()>wEnd) return;
         var s=Math.max(0,Math.round((ini.getTime()-wStart)/86400000)), ee=Math.min(6,Math.round((fim.getTime()-wStart)/86400000)); if(ee<s) ee=s;
         var chk=Array.isArray(e.chk)?e.chk:[]; var esp=(e.kanban==='revisao'||e.kanban==='aprov'||e.kanban==='cliente');
-        var concl=(!esp && ((chk.length&&chk.every(function(i){return i.done;})) || e.col==='concluido'));
+        var concl=(!esp && e.kanban!=='afazer' && e.kanban!=='andamento' && ((chk.length&&chk.every(function(i){return i.done;})) || e.col==='concluido'));
         var st=concl?'green':(emAnalise(e.kanban)?'slate':((fim.getTime()<today.getTime())?'red':'amber'));
         var respNome=e.responsavel_id?(NOME_BY_ID[e.responsavel_id]||''):'';
         rows.push({obra:'tarefa avulsa',task:e.title||'tarefa',s:s,e:ee,st:st,resp:respNome,meu:(String(e.responsavel_id)===String(MEU_ID)),respId:e.responsavel_id||null});
@@ -3962,8 +3984,15 @@
       return { key:r.id, nome:r.nome||'', email:r.email||'', fone:r.telefone||'', doc:r.cpf_cnpj||'—',
         rg:r.rg||'', nac:r.nacionalidade||'Brasileiro(a)', prof:r.profissao||'', ec:r.estado_civil||'',
         dia:d?d[2]:'', mes:d?(MESES[parseInt(d[1],10)-1]||''):'', ano:d?d[0]:'',
-        pais:r.pais||'Brasil', cidade:r.cidade||'', end:r.endereco||'', bairro:r.bairro||'', cep:r.cep||'', membro:!!r.membro, obras:[] };
+        pais:r.pais||'Brasil', cidade:r.cidade||'', end:r.endereco||'', bairro:r.bairro||'', cep:r.cep||'', membro:!!r.membro, obras:[],
+        /* pessoa jurídica: sem a coluna tipo_pessoa (SQL ainda não rodado), CNPJ com 14 dígitos indica empresa */
+        tipo:r.tipo_pessoa||(String(r.cpf_cnpj||'').replace(/\D/g,'').length===14?'pj':'pf'), emp:r.empresa||{}, rep:r.representante||{}, temPJ:('tipo_pessoa' in r) };
     }
+    /* colunas de pessoa jurídica (sql-clientes-pj.sql): só vão ao banco se já existirem */
+    function cliPJDb(c){ var r=c.rep||{}, mi=MESES.indexOf(r.mes), nasc=(r.dia&&mi>=0&&r.ano)?(String(r.ano)+'-'+String(mi+1).padStart(2,'0')+'-'+String(r.dia).padStart(2,'0')):(r.nascimento||null);
+      var rep={ nome:r.nome||'', cargo:r.cargo||'', cpf:r.cpf||'', rg:r.rg||'', nacionalidade:r.nacionalidade||'', profissao:r.profissao||'', estado_civil:r.estado_civil||'', nascimento:nasc||'' };
+      var pj=(c.tipo==='pj'), temRep=!!(rep.nome||rep.cpf||rep.rg||rep.cargo), e=c.emp||{}, emp={ fantasia:e.fantasia||'', ie:e.ie||'' };
+      return { tipo_pessoa:pj?'pj':'pf', empresa:(pj&&(emp.fantasia||emp.ie))?emp:null, representante:(pj&&temRep)?rep:null }; }
     // Converte o formato das telas para as colunas do banco (tabela clientes).
     function cliToDb(c){
       var mi = MESES.indexOf(c.mes);
@@ -4036,10 +4065,20 @@
       setv('d-cidade',c.cidade);
       setv('d-end',c.end); setv('d-bairro',c.bairro);
       setv('d-cep',c.cep);
+      var r=c.rep||{}, e=c.emp||{}, rd=r.nascimento?String(r.nascimento).split('-'):null;
+      setv('d-tipo',c.tipo==='pj'?'pj':'pf'); setv('d-fantasia',e.fantasia); setv('d-ie',e.ie);
+      setv('d-r-nome',r.nome); setv('d-r-cargo',r.cargo); setv('d-r-cpf',r.cpf); setv('d-r-rg',r.rg);
+      setv('d-r-nac',r.nacionalidade||'Brasileiro(a)'); setv('d-r-prof',r.profissao); setv('d-r-ec',r.estado_civil);
+      setv('d-r-dia',rd?rd[2]:''); setv('d-r-mes',rd?(MESES[parseInt(rd[1],10)-1]||''):''); setv('d-r-ano',rd?rd[0]:'');
+      tipoCliente(c.tipo);
     }
+    function tipoCliente(tp){ var pj=(tp==='pj'), g=document.querySelector('#view-cliente .form-grid'); if(g) g.classList.toggle('is-pj',pj);
+      var nl=document.getElementById('d-nome-lb'); if(nl) nl.textContent=pj?'Razão social':'Nome completo / Empresa';
+      var dl=document.getElementById('d-doc-lb'); if(dl) dl.textContent=pj?'CNPJ':'CPF / CNPJ'; }
+    var dTipo=document.getElementById('d-tipo'); if(dTipo) dTipo.addEventListener('change',function(){ tipoCliente(dTipo.value); });
     // dados + acesso só editáveis após clicar "editar cadastro"
     function setEditCliente(on){
-      ['d-nome','d-dia','d-mes','d-ano','d-doc','d-rg','d-nac','d-prof','d-ec','d-fone','d-email','d-pais','d-cidade','d-end','d-bairro','d-cep'].forEach(function(id){ var el=document.getElementById(id); if(el) el.disabled=!on; });
+      ['d-tipo','d-fantasia','d-ie','d-r-nome','d-r-cargo','d-r-dia','d-r-mes','d-r-ano','d-r-cpf','d-r-rg','d-r-nac','d-r-prof','d-r-ec','d-nome','d-dia','d-mes','d-ano','d-doc','d-rg','d-nac','d-prof','d-ec','d-fone','d-email','d-pais','d-cidade','d-end','d-bairro','d-cep'].forEach(function(id){ var el=document.getElementById(id); if(el) el.disabled=!on; });
       ['cli-senha','membro-toggle','senha-btn'].forEach(function(id){ var el=document.getElementById(id); if(el) el.disabled=!on; });
       var eb=document.getElementById('cli-editar'); if(eb) eb.hidden=on;
       var sd=document.getElementById('salvar-dados'); if(sd) sd.hidden=!on;
@@ -4059,7 +4098,7 @@
       show('cliente');
     }
     function openClienteNew(){
-      current={key:'',nome:'',email:'',fone:'',doc:'',rg:'',nac:'Brasileiro(a)',prof:'',ec:'',dia:'',mes:'',ano:'',pais:'Brasil',cidade:'',cep:'',end:'',membro:false,obras:[],isNew:true};
+      current={key:'',nome:'',email:'',fone:'',doc:'',rg:'',nac:'Brasileiro(a)',prof:'',ec:'',dia:'',mes:'',ano:'',pais:'Brasil',cidade:'',cep:'',end:'',membro:false,obras:[],isNew:true,tipo:'pf',emp:{},rep:{}};
       elName.textContent='Novo cliente';
       fillClienteForm(current);
       paintMembro(current);
@@ -4080,22 +4119,30 @@
       current.dia=gv('d-dia'); current.mes=gv('d-mes'); current.ano=gv('d-ano');
       current.doc=gv('d-doc'); current.rg=gv('d-rg'); current.nac=gv('d-nac'); current.prof=gv('d-prof'); current.ec=gv('d-ec');
       current.fone=gv('d-fone'); current.email=gv('d-email'); current.pais=gv('d-pais'); current.cidade=gv('d-cidade'); current.end=gv('d-end'); current.bairro=gv('d-bairro'); current.cep=gv('d-cep');
+      current.tipo=gv('d-tipo')==='pj'?'pj':'pf'; current.emp={ fantasia:gv('d-fantasia'), ie:gv('d-ie') };
+      current.rep={ nome:gv('d-r-nome'), cargo:gv('d-r-cargo'), cpf:gv('d-r-cpf'), rg:gv('d-r-rg'), nacionalidade:gv('d-r-nac'), profissao:gv('d-r-prof'), estado_civil:gv('d-r-ec'), dia:gv('d-r-dia'), mes:gv('d-r-mes'), ano:gv('d-r-ano') };
       var note=document.getElementById('dados-note');
       var semBairro=function(o){ delete o.bairro; return o; }, avisoB='';
+      /* dados de pessoa jurídica: se as colunas ainda não existem no banco, salva o resto e avisa */
+      var comPJ=function(o){ return Object.assign(o, cliPJDb(current)); }, ehErroPJ=function(e){ return e && /tipo_pessoa|empresa|representante/.test(e.message||''); };
+      var avisoPJ=' (o tipo de pessoa e o representante legal não foram guardados: rode o sql-clientes-pj.sql no Supabase)';
+      var rp=cliPJDb(current).representante; if(rp && rp.nascimento){ current.rep.nascimento=rp.nascimento; }
       if(current.isNew){
         if(!current.nome || current.nome==='Novo cliente'){ note.textContent='Informe ao menos o nome do cliente.'; return; }
         if(current.doc==='') current.doc='—';
         note.textContent='Salvando…';
-        var ins=await sb.from('clientes').insert(cliToDb(current)).select().single();
-        if(ins.error && /bairro/.test(ins.error.message)){ ins=await sb.from('clientes').insert(semBairro(cliToDb(current))).select().single(); avisoB=' (o bairro não foi guardado: rode o sql-clientes-bairro.sql no Supabase)'; }
+        var ins=await sb.from('clientes').insert(comPJ(cliToDb(current))).select().single();
+        if(ehErroPJ(ins.error)){ ins=await sb.from('clientes').insert(cliToDb(current)).select().single(); avisoB+=avisoPJ; }
+        if(ins.error && /bairro/.test(ins.error.message)){ ins=await sb.from('clientes').insert(semBairro(cliToDb(current))).select().single(); avisoB+=' (o bairro não foi guardado: rode o sql-clientes-bairro.sql no Supabase)'; }
         if(ins.error){ note.textContent='Erro ao salvar: '+ins.error.message; return; }
         current.key=ins.data.id; current.isNew=false;
         CLIENTS.push(current); current.cad=CLIENTS.length-1; byKey[current.key]=current;
         if(npCli){ var o=document.createElement('option'); o.value=current.key; o.textContent=current.nome; npCli.appendChild(o); }
       } else {
         note.textContent='Salvando…';
-        var upd=await sb.from('clientes').update(cliToDb(current)).eq('id',current.key);
-        if(upd.error && /bairro/.test(upd.error.message)){ upd=await sb.from('clientes').update(semBairro(cliToDb(current))).eq('id',current.key); avisoB=' (o bairro não foi guardado: rode o sql-clientes-bairro.sql no Supabase)'; }
+        var upd=await sb.from('clientes').update(comPJ(cliToDb(current))).eq('id',current.key);
+        if(ehErroPJ(upd.error)){ upd=await sb.from('clientes').update(cliToDb(current)).eq('id',current.key); avisoB+=avisoPJ; }
+        if(upd.error && /bairro/.test(upd.error.message)){ upd=await sb.from('clientes').update(semBairro(cliToDb(current))).eq('id',current.key); avisoB+=' (o bairro não foi guardado: rode o sql-clientes-bairro.sql no Supabase)'; }
         if(upd.error){ note.textContent='Erro ao salvar: '+upd.error.message; return; }
       }
       elName.textContent=current.nome; renderList(); if(typeof renderMembros==='function') renderMembros(); if(typeof setEditCliente==='function') setEditCliente(false); note.textContent='Dados salvos no banco. ✓'+avisoB; });
@@ -4894,7 +4941,8 @@
     }
     var HORA_OK=false, MEET_OK=false, MEETG_OK=false, ORD_OK=false, ORD_E=false, KB_BUSCA='';
     function salvarTarefa(t){ if(!t||!t.id) return; var up={title:t.title, meta:t.meta, col:t.col, chk:t.chk, responsavel_id:t.responsavel_id||null, kanban:t.kanban||null, data_inicio:t.data_inicio||null, data_fim:t.data_fim||null}; if(ETQ_OK) up.etiquetas=t.etiquetas||[]; if(HORA_OK){ up.hora_inicio=t.hora_inicio||null; up.hora_fim=t.hora_fim||null; } if(MEET_OK) up.link_reuniao=t.link_reuniao||null; sb.from('tarefas').update(up).eq('id',t.id).then(function(r){ if(r&&r.error){} else if(t.meet_auto && window.meetSincronizar) window.meetSincronizar(t); }); }
-    function efCol(t){ if(t.dbEtapa) return t.col; if(t.kanban==='revisao'||t.kanban==='aprov'||t.kanban==='cliente') return t.kanban; if(t.chk&&t.chk.length&&t.chk.every(function(i){return i.done;})) return 'concluido'; if(t.col==='concluido') return 'concluido'; if(t.chk&&t.chk.some(function(i){return i.done;})) return 'andamento'; return t.col||'afazer'; }
+    /* kanban 'afazer'/'andamento' = cartão posto ali à mão (ex.: tirado de Concluído); vale até mexer no checklist */
+    function efCol(t){ if(t.dbEtapa) return t.col; if(t.kanban==='afazer'||t.kanban==='andamento') return t.kanban; if(t.kanban==='revisao'||t.kanban==='aprov'||t.kanban==='cliente') return t.kanban; if(t.chk&&t.chk.length&&t.chk.every(function(i){return i.done;})) return 'concluido'; if(t.col==='concluido') return 'concluido'; if(t.chk&&t.chk.some(function(i){return i.done;})) return 'andamento'; return t.col||'afazer'; }
     function iniResp(id){ var n=NOME_BY_ID[id]||''; if(!n) return ''; var p=n.trim().split(/\s+/); return (((p[0]||'')[0]||'')+((p[1]||'')[0]||'')).toUpperCase(); }
     function corResp(id){ var pal=['#5F7C8A','#5E7D57','#C08A1E','#AA564A','#7a6a58','#8b7fa3','#6E4B3A','#A85C74']; var s=String(id||''),h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))>>>0; } return pal[h%pal.length]; }
     function badgeResp(id){ if(!id) return ''; var n=NOME_BY_ID[id]||'—'; return '<span class="kresp" title="'+n+'" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:'+corResp(id)+';color:#fff;font-size:9.5px;font-weight:600;letter-spacing:.02em;flex:none">'+iniResp(id)+'</span>'; }
@@ -4972,7 +5020,9 @@
         col.addEventListener('drop',function(e){ e.preventDefault(); col.classList.remove('drop');
           var p=posDrop(e), t=dragObj || TASKS.filter(function(x){return x.id===dragId;})[0]; if(!t) return;
           if(t.dbEtapa && efCol(t)!==c.key){ renderKanban(); return; } /* etapa não muda de coluna arrastando */
-          if(!t.dbEtapa){ if(c.key==='revisao'||c.key==='aprov'||c.key==='cliente'){ t.kanban=c.key; } else { t.kanban=''; t.col=c.key; } }
+          if(!t.dbEtapa){ if(c.key==='revisao'||c.key==='aprov'||c.key==='cliente'){ t.kanban=c.key; } else { t.kanban=''; t.col=c.key;
+            /* o checklist puxaria o cartão para outra coluna (ex.: tudo marcado = Concluído): fica onde foi solto */
+            if(efCol(t)!==c.key) t.kanban=c.key; } }
           /* nova ordem da coluna com o cartão na posição solta */
           if(ORD_OK && efCol(t)===c.key){ var antes=list.slice(0,p).filter(function(x){ return x!==t; }).length, arr=list.filter(function(x){ return x!==t; }); arr.splice(antes,0,t);
             arr.forEach(function(x,k){ if(kbOrd(x)!==k+1) kbSalvarCampos(x,{ordem_kb:k+1}); }); }
@@ -4995,7 +5045,7 @@
     /* detalhe da tarefa */
     var curTask=null;
     var tarefaTitle=document.getElementById('tarefa-title'), tarefaMeta=document.getElementById('tarefa-meta'), tarefaColSel=document.getElementById('tarefa-col'), tarefaCheck=document.getElementById('tarefa-check'), tarefaLink=document.getElementById('tarefa-link'), tarefaRespSel=document.getElementById('tarefa-resp');
-    tarefaColSel.innerHTML='<option value="">Automática (segue o checklist)</option><option value="revisao">Revisão e retorno</option><option value="aprov">Aguardando aprovação ou docs</option><option value="cliente">Aguardando cliente</option>';
+    tarefaColSel.innerHTML='<option value="">Automática (segue o checklist)</option><option value="afazer">A fazer</option><option value="andamento">Em andamento</option><option value="revisao">Revisão e retorno</option><option value="aprov">Aguardando aprovação ou docs</option><option value="cliente">Aguardando cliente</option>';
     if(tarefaRespSel) tarefaRespSel.addEventListener('change',function(){ if(curTask){ curTask.responsavel_id=tarefaRespSel.value||null; salvarTarefa(curTask); renderKanban(); } });
     var tarefaIni=document.getElementById('tarefa-ini'), tarefaFim=document.getElementById('tarefa-fim');
     if(tarefaIni) tarefaIni.addEventListener('change',function(){ if(curTask){ curTask.data_inicio=tarefaIni.value||''; salvarTarefa(curTask); atualizarGcal(); } });
@@ -5099,7 +5149,7 @@
       curTask.chk.forEach(function(it,idx){
         var li=document.createElement('li'); if(it.sub) li.className='sub'; else if(curTask.chk[idx+1]&&curTask.chk[idx+1].sub) li.className='grp';
         var lbl=document.createElement('label'); lbl.className='lbl';
-        var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=it.done; cb.addEventListener('change',function(){ it.done=cb.checked; autoConcluir(curTask); salvarTarefa(curTask); renderKanban(); });
+        var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=it.done; cb.addEventListener('change',function(){ it.done=cb.checked; if(curTask.kanban==='afazer'||curTask.kanban==='andamento'){ curTask.kanban=''; tarefaColSel.value=''; } autoConcluir(curTask); salvarTarefa(curTask); renderKanban(); });
         var sp=document.createElement('span'); sp.textContent=it.t;
         lbl.appendChild(cb); lbl.appendChild(sp);
         var rm=document.createElement('button'); rm.type='button'; rm.className='chk-rm'; rm.textContent='×'; rm.addEventListener('click',function(){ curTask.chk.splice(idx,1); renderTarefaCheck(); salvarTarefa(curTask); renderKanban(); });
@@ -5128,6 +5178,14 @@
       if(id){ sb.from('tarefas').delete().eq('id',id).then(function(){}); } renderKanban(); location.hash='tarefas'; } });
     document.getElementById('tarefa-inserir').addEventListener('click',function(){ if(curTask){ if(tarefaColSel) curTask.kanban=tarefaColSel.value; salvarTarefa(curTask); location.hash='tarefas'; renderKanban(); } });
     document.getElementById('tarefa-concluir').addEventListener('click',function(){ if(curTask){ curTask.col='concluido'; curTask.kanban=''; if(tarefaColSel) tarefaColSel.value=''; if(tarefaMeta) tarefaMeta.textContent='Situação: Concluído'; salvarTarefa(curTask); location.hash='tarefas'; renderKanban(); } });
+    /* revisão: desmarca todo o checklist e o cartão volta para "A fazer" */
+    var tarefaRevisao=document.getElementById('tarefa-revisao');
+    if(tarefaRevisao) tarefaRevisao.addEventListener('click',async function(){ if(!curTask) return;
+      var ok=await (window.imConfirm?window.imConfirm('Revisão: o checklist desta tarefa será desmarcado para ser preenchido de novo, e o cartão volta para "A fazer".','revisão'):Promise.resolve(confirm('Desmarcar o checklist e voltar para A fazer?')));
+      if(!ok) return;
+      (curTask.chk||[]).forEach(function(i){ i.done=false; }); curTask.col='afazer'; curTask.kanban='';
+      if(tarefaColSel) tarefaColSel.value=''; if(tarefaMeta) tarefaMeta.textContent='Situação: A fazer';
+      renderTarefaCheck(); salvarTarefa(curTask); location.hash='tarefas'; renderKanban(); });
     function autoConcluir(t){ if(t&&t.chk&&t.chk.length&&t.chk.every(function(i){return i.done;})){ t.col='concluido'; return true; } return false; }
     renderKanban();
 
@@ -5236,7 +5294,7 @@
       var PZ={}; /* projetos pausados não entram na contagem (igual ao quadro de tarefas) */
       try{ var rpz=await sb.from('projetos').select('nome').eq('status','pausado'); (rpz&&rpz.data?rpz.data:[]).forEach(function(p){ PZ[String(p.nome||'').trim().toLowerCase()]=1; }); }catch(e){}
       try{ var re=await sb.from('etapas').select('status,kanban,prazo_fim,responsavel_id,projetos(status)'); (re&&re.data?re.data:[]).forEach(function(e){ if(e.projetos&&e.projetos.status==='pausado') return; if(String(e.responsavel_id)===String(MEU_ID) && e.status!=='concluida' && e.kanban!=='revisao' && e.kanban!=='aprov' && e.kanban!=='cliente') pend++; if(e.prazo_fim){ var f=new Date(e.prazo_fim+'T00:00:00').getTime(); if(f>=ht&&f<=lim7) prazos++; } }); }catch(e){}
-      try{ var rt=await sb.from('tarefas').select('col,chk,kanban,data_fim,responsavel_id,meta'); (rt&&rt.data?rt.data:[]).forEach(function(t){ if(PZ[String(t.meta||'').trim().toLowerCase()]) return; var chk=Array.isArray(t.chk)?t.chk:[]; var esp=(t.kanban==='revisao'||t.kanban==='aprov'||t.kanban==='cliente'); var concl=!esp&&((chk.length&&chk.every(function(i){return i.done;}))||t.col==='concluido'); var minha=!t.responsavel_id||String(t.responsavel_id)===String(MEU_ID); if(minha && !esp && !concl) pend++; if(t.data_fim){ var f=new Date(t.data_fim+'T00:00:00').getTime(); if(f>=ht&&f<=lim7) prazos++; } }); }catch(e){}
+      try{ var rt=await sb.from('tarefas').select('col,chk,kanban,data_fim,responsavel_id,meta'); (rt&&rt.data?rt.data:[]).forEach(function(t){ if(PZ[String(t.meta||'').trim().toLowerCase()]) return; var chk=Array.isArray(t.chk)?t.chk:[]; var esp=(t.kanban==='revisao'||t.kanban==='aprov'||t.kanban==='cliente'); var concl=!esp&&t.kanban!=='afazer'&&t.kanban!=='andamento'&&((chk.length&&chk.every(function(i){return i.done;}))||t.col==='concluido'); var minha=!t.responsavel_id||String(t.responsavel_id)===String(MEU_ID); if(minha && !esp && !concl) pend++; if(t.data_fim){ var f=new Date(t.data_fim+'T00:00:00').getTime(); if(f>=ht&&f<=lim7) prazos++; } }); }catch(e){}
       setNum('st-tarefas',pend); setNum('st-prazos',prazos);
     }
     function logAtividade(texto){ if(!MEU_ID) return; try{ sb.from('atividades').insert({texto:texto, autor_id:MEU_ID, autor_nome:(NOME_BY_ID[MEU_ID]||'admin')}).then(function(){ if(typeof renderRegistro==='function') renderRegistro(); }); }catch(e){} }
@@ -5260,7 +5318,7 @@
           if(e.termo_aceito) out.push({id:'termo-'+e.id, texto:'Cliente aceitou o termo da etapa "'+e.nome+'"'+obra, when:e.termo_aceito_em||'', ico:'<svg class="ic-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'});
         });
       }catch(e){}
-      try{ var rt=await sb.from('tarefas').select('id,title,col,chk,kanban,data_fim,responsavel_id'); (rt&&rt.data?rt.data:[]).forEach(function(t){ var chk=Array.isArray(t.chk)?t.chk:[]; var esp=(t.kanban==='revisao'||t.kanban==='aprov'||t.kanban==='cliente'); var concl=!esp&&((chk.length&&chk.every(function(i){return i.done;}))||t.col==='concluido'); if(t.responsavel_id && !concl && t.data_fim){ var f=new Date(t.data_fim+'T00:00:00').getTime(); if(f<ht && !emAnalise(t.kanban)) out.push({id:'tk-atr-'+t.id, texto:(NOME_BY_ID[t.responsavel_id]||'Colaborador')+' está com a tarefa "'+t.title+'" atrasada', when:t.data_fim, ico:'<svg class="ic-in" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'}); } }); }catch(e){}
+      try{ var rt=await sb.from('tarefas').select('id,title,col,chk,kanban,data_fim,responsavel_id'); (rt&&rt.data?rt.data:[]).forEach(function(t){ var chk=Array.isArray(t.chk)?t.chk:[]; var esp=(t.kanban==='revisao'||t.kanban==='aprov'||t.kanban==='cliente'); var concl=!esp&&t.kanban!=='afazer'&&t.kanban!=='andamento'&&((chk.length&&chk.every(function(i){return i.done;}))||t.col==='concluido'); if(t.responsavel_id && !concl && t.data_fim){ var f=new Date(t.data_fim+'T00:00:00').getTime(); if(f<ht && !emAnalise(t.kanban)) out.push({id:'tk-atr-'+t.id, texto:(NOME_BY_ID[t.responsavel_id]||'Colaborador')+' está com a tarefa "'+t.title+'" atrasada', when:t.data_fim, ico:'<svg class="ic-in" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'}); } }); }catch(e){}
       try{ var ra=await sb.from('atividades').select('id,texto,autor_id,autor_nome,criado_em').order('criado_em',{ascending:false}).limit(25); (ra&&ra.data?ra.data:[]).forEach(function(a){ if(String(a.autor_id)===String(MEU_ID)) return; if(/conclu/i.test(a.texto||'')) out.push({id:'atv-'+a.id, texto:(a.autor_nome||'Colaborador')+' '+a.texto, when:a.criado_em, ico:'<svg class="ic-in" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>'}); }); }catch(e){}
       /* so desta semana (zera toda segunda-feira, 0h) e no maximo 6, as mais recentes; o que continua atrasado segue aparecendo */ var seg=new Date(); seg.setHours(0,0,0,0); seg.setDate(seg.getDate()-((seg.getDay()+6)%7)); var segT=seg.getTime(); out=out.filter(function(n){ if(!n.when) return true; if(/-atr-/.test(n.id)) return true; var t=new Date(/^\d{4}-\d{2}-\d{2}$/.test(n.when)?(n.when+'T00:00:00'):n.when).getTime(); return isNaN(t)||t>=segT; }); out.sort(function(a,b){ return new Date(b.when||0)-new Date(a.when||0); }); return out.slice(0,6);
     }
@@ -5746,7 +5804,15 @@
   }
   function preencherDe(cl, c){ var doc=cl.cpf_cnpj||'';
     c.nome=cl.nome||''; c.nac=minus(cl.nacionalidade); c.civil=minus(cl.estado_civil); c.prof=minus(cl.profissao); c.rg=cl.rg||''; c.doc=doc;
-    c.end=cl.endereco||''; c.bairro=cl.bairro||''; c.cid=cl.cidade||''; c.cep=cl.cep||''; c.email=cl.email||''; c.pessoa=so(doc).length===14?'pj':'pf'; }
+    c.end=cl.endereco||''; c.bairro=cl.bairro||''; c.cid=cl.cidade||''; c.cep=cl.cep||''; c.email=cl.email||''; c.pessoa=(cl.tipo_pessoa==='pj'||so(doc).length===14)?'pj':'pf';
+    /* pessoa jurídica: qualificação do representante legal vai em "neste ato representada por" */
+    var r=cl.representante;
+    if(c.pessoa==='pj' && r && r.nome){
+      var q=[r.cargo?minus(r.cargo):'', minus(r.nacionalidade), minus(r.estado_civil), minus(r.profissao)].filter(Boolean);
+      var dc=r.rg&&r.cpf?'portador(a) do RG nº '+r.rg+' e do CPF nº '+r.cpf:(r.cpf?'portador(a) do CPF nº '+r.cpf:(r.rg?'portador(a) do RG nº '+r.rg:''));
+      c.rep=r.nome+(q.length?', '+q.join(', '):'')+(dc?', '+dc:'');
+      c.nac=''; c.civil=''; c.prof=''; c.rg='';
+    } else { c.rep=''; if(c.pessoa==='pj'){ c.nac=''; c.civil=''; c.prof=''; c.rg=''; } } }
   function extraDe(cl){ var x=novoCt(); x.cliente_id=cl.id; preencherDe(cl,x); return x; }
   $('ct-extras').addEventListener('input',function(e){ var k=e.target.dataset.k, bx=e.target.closest('.ct-extra'); if(!k||!bx||!CUR) return; CUR.cs[+bx.dataset.i][k]=e.target.value; mudou(); });
   $('ct-extras').addEventListener('change',function(e){ var t=e.target, bx=t.closest('.ct-extra'); if(!bx||!CUR||!t.dataset.x) return; var x=CUR.cs[+bx.dataset.i];
