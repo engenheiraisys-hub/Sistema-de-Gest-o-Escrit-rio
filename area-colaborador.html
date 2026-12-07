@@ -1359,9 +1359,9 @@
     <div class="adm-panel">
       <div class="adm-row" style="padding-top:0">
         <div class="adm-k">Membro da área do cliente <small id="membro-sub"></small></div>
-        <button class="pill ghost sm" type="button" id="membro-toggle"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>incluir como membro</button>
+        <button class="pill ghost sm" type="button" id="membro-toggle" hidden style="display:none"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>incluir como membro</button>
       </div>
-      <div class="adm-row">
+      <div class="adm-row" hidden style="display:none">
         <div class="adm-k">Senha de acesso <small>defina uma senha para o cliente entrar (mín. 6)</small></div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <input id="cli-senha" type="text" placeholder="senha do cliente" autocomplete="off" style="border:none;border-bottom:1px solid var(--hair);padding:6px 2px;font-family:var(--sans);font-weight:300;font-size:14px;width:160px;color:var(--ink);background:transparent">
@@ -2909,7 +2909,7 @@
       var ICO='<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>';
       function paintMembro(c){
         if(c.membro){ membroToggle.innerHTML=ICO+'<line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/></svg>remover acesso'; membroSub.textContent='liberado para acessar a Área do Cliente'; }
-        else{ membroToggle.innerHTML=ICO+'<line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>incluir como membro'; membroSub.textContent='ainda não liberado — inclua para dar acesso'; }
+        else{ membroToggle.innerHTML=ICO+'<line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>incluir como membro'; membroSub.textContent='ainda não liberado — só a administradora libera'; }
         var obras=c.obras||[];
         g('cli-meta').innerHTML=(c.membro?'<span class="state green">membro</span>':'<span class="state amber">cadastro pendente</span>')+' · '+(obras.length?(obras.length+' obra'+(obras.length>1?'s':'')+' · '+h(obras.join(', '))):'sem obras ainda');
         var os=g('cli-obras-sub'); if(os) os.textContent=obras.length?obras.join(', '):'nenhuma obra cadastrada';
