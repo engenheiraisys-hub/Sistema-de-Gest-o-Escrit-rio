@@ -737,7 +737,7 @@
       <button class="acc-head" aria-expanded="false" aria-controls="p-acomp">
         <span class="acc-ico st-ico-ev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5"/><path d="m9 11 3 3L22 4"/></svg></span>
         <span class="label">Acompanhamento</span>
-        <span class="acc-hint">estudo de fachada · 1 aceite pendente</span>
+        <span class="acc-hint"></span>
         <span class="acc-chev" aria-hidden="true"></span>
       </button>
       <div class="acc-body"><div class="acc-inner"><div class="acc-pad" id="p-acomp">
@@ -758,7 +758,7 @@
       <button class="acc-head" aria-expanded="false" aria-controls="p-fin">
         <span class="acc-ico st-ico-tk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span>
         <span class="label">Financeiro</span>
-        <span class="acc-hint">60% pago</span>
+        <span class="acc-hint"></span>
         <span class="acc-chev" aria-hidden="true"></span>
       </button>
       <div class="acc-body"><div class="acc-inner"><div class="acc-pad" id="p-fin">
@@ -789,7 +789,7 @@
       <button class="acc-head" aria-expanded="false" aria-controls="p-docs">
         <span class="acc-ico st-ico-pj" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
         <span class="label">Documentos</span>
-        <span class="acc-hint">6 documentos</span>
+        <span class="acc-hint"></span>
         <span class="acc-chev" aria-hidden="true"></span>
       </button>
       <div class="acc-body"><div class="acc-inner"><div class="acc-pad" id="p-docs">
@@ -930,7 +930,7 @@
     var modalTitle=document.getElementById('modal-title');
     var termoBody=document.getElementById('termo-body');
     var activeGate=null;
-    var CLIENT='Marina Andrade';
+    var CLIENT='';
 
     /* dois modelos de termo */
     var TERMOS={
@@ -1016,10 +1016,7 @@
     if(themeToggle) themeToggle.addEventListener('click',function(){ var o=themeCard.classList.toggle('open'); themeToggle.setAttribute('aria-expanded',o?'true':'false'); });
 
     /* avisos do cliente: derivados do acompanhamento das etapas (atualizam sozinhos) */
-    var ACOMP={
-      jurere:{obra:'Residência Jurerê', etapaAtual:'Estudo de fachada', status:'em andamento', prev:'30/09', termoPendente:true, ultima:'Estudo preliminar'},
-      centro:{obra:'Reforma Apartamento Centro', etapaAtual:'Levantamento', status:'em andamento', prev:null, termoPendente:false, ultima:null}
-    };
+    var ACOMP={}; /* só dados reais do cliente logado (sem exemplos) */
     function deriveAvisos(){
       var av=[];
       Object.keys(ACOMP).forEach(function(k){ var o=ACOMP[k];
