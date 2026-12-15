@@ -655,6 +655,17 @@
   #view-contratos .docs .doc-name small{letter-spacing:0;text-transform:none}
   @media(max-width:640px){.cli-ct-bar .pill{flex:1 1 auto;justify-content:center}#cli-ct-frame{height:calc(100vh - 210px)}}
   svg.ic-in{width:1.05em;height:1.05em;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none} /* ícones Lucide dentro de texto */
+  .pos-box{margin-top:22px;padding:18px 20px;border:1px solid var(--hair);border-radius:14px;background:var(--panel,#fff)}
+  .pos-tit{margin:0 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+  .pos-lead{margin:0 0 10px;font-size:14.5px;color:var(--ink)}
+  .pos-list{list-style:none;margin:0;padding:0}
+  .pos-list li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:9px 0;border-top:1px solid var(--hair);font-size:14px;color:var(--ink)}
+  .pos-list li b{font-weight:500}
+  .pos-list li span{margin-left:auto;font-size:13px}
+  .pos-list li small{flex-basis:100%;font-size:12.5px;color:var(--ink-3)}
+  .pos-pend{color:#A0701F}
+  .pos-ok{color:#3E7A4E}
+  .pos-msg{margin:12px 0 0;font-size:13.5px;color:var(--ink-2,var(--ink));font-style:italic}
 </style>
 
 <header class="top" hidden><span class="top-sec" id="top-sec">área do cliente</span><span class="who" id="who"></span></header>
@@ -727,6 +738,7 @@
         <div class="prog-head"><span class="prog-stage" id="obra-stage"></span><span class="prog-pct"><b class="prog-badge">0%</b> do projeto</span></div>
         <div class="prog-track"><div class="prog-fill"></div></div>
       </div>
+      <div class="pos-box" id="obra-pos" hidden></div>
   </section>
 
   <!-- abas -->
@@ -871,6 +883,15 @@
           var th=document.getElementById('obra-thumb'); if(th) th.innerHTML=o.img?('<img src="'+o.img+'" alt="">'):ceC(((o.title||'?').trim().charAt(0)||'?').toUpperCase());
           var stEl=document.getElementById('obra-status'); if(stEl){ var sk=o.status||'andamento'; stEl.className='state '+(sk==='concluido'?'green':(sk==='cancelado'?'red':(sk==='pausado'?'gray':'amber'))); stEl.textContent=sk==='concluido'?'Concluído':(sk==='cancelado'?'Cancelado':(sk==='pausado'?'Pausado':'Em andamento')); }
           document.getElementById('obra-stage').innerHTML=o.stage;
+          (function(){ var pb=document.getElementById('obra-pos'); if(!pb) return; var f=o.fz;
+            if(!f || !(f.emPos || (f.completo && (f.linhas.length||f.msg)) || (f.concluidoProjeto && f.msg))){ pb.hidden=true; pb.innerHTML=''; return; }
+            if(f.emPos && stEl && o.status!=='pausado' && o.status!=='cancelado'){ stEl.className='state gray'; stEl.textContent='Pós-projeto'; }
+            var h='<p class="pos-tit">pós-projeto</p><p class="pos-lead">'+(f.emPos?'<b>100% das etapas de projeto foram concluídas.</b> Agora falta:':'<b>Projeto concluído por completo.</b>')+'</p>';
+            var itens=f.linhas.map(function(l){ return '<li><b>'+ceC(l.orgao)+'</b> · '+ceC(l.doc)+'<span class="'+(l.pend?'pos-pend':'pos-ok')+'">'+ceC(l.sitTxt)+'</span>'+(l.obs?'<small>'+ceC(l.obs)+'</small>':'')+'</li>'; })
+              .concat(f.posPend.map(function(n){ return '<li><b>'+ceC(n)+'</b><span class="pos-pend">aguardando</span></li>'; }));
+            if(itens.length) h+='<ul class="pos-list">'+itens.join('')+'</ul>';
+            if(f.msg) h+='<p class="pos-msg">'+ceC(f.msg)+'</p>';
+            pb.innerHTML=h; pb.hidden=false; })();
           if(topSec) topSec.textContent='área do cliente · '+o.title;
           if(typeof renderTimeline==='function') renderTimeline(o.etapas||[]);
           if(typeof renderFinanceiro==='function') renderFinanceiro(o);
@@ -1020,9 +1041,11 @@
     function deriveAvisos(){
       var av=[];
       Object.keys(ACOMP).forEach(function(k){ var o=ACOMP[k];
-        av.push({t:o.obra+' — etapa atual: '+o.etapaAtual+' ('+o.status+(o.prev?', previsão '+o.prev:'')+').', k:o.status==='concluído'?'info':''});
+        if(o.texto) av.push({t:o.texto, k:'info'});
+        else av.push({t:o.obra+' — etapa atual: '+o.etapaAtual+' ('+o.status+(o.prev?', previsão '+o.prev:'')+').', k:o.status==='concluído'?'info':''});
         if(o.termoPendente) av.push({t:o.obra+' — termo de aceite aguardando você.', k:'warn'});
         if(o.ultima) av.push({t:o.obra+' — etapa "'+o.ultima+'" concluída e entregue.', k:'info'});
+        (o.pos||[]).forEach(function(x){ av.push({t:o.obra+' — '+x+'.', k:'warn'}); });
       });
       return av;
     }
@@ -1391,6 +1414,14 @@
         try{ await sb.auth.signOut(); }catch(e){}
         return;
       }
+      // projetos em que este cliente é "outro cliente" (vinculado pela administradora no cadastro do projeto)
+      try{
+        var SELX=['id,nome,status,arquivado,projetos_fin(valor_contrato,forma_pagamento),'+ETS+',recebimentos(id,descricao,valor,data,status)',
+                  'id,nome,status,arquivado,projetos_fin(valor_contrato,forma_pagamento),'+ETS];
+        var rx=null; for(var si=0;si<SELX.length;si++){ rx=await sb.from('projetos').select(SELX[si]).contains('cliente_ids',[c.id]); if(rx&&!rx.error) break; }
+        if(rx&&!rx.error&&rx.data){ c.projetos=c.projetos||[]; var jaTem={}; c.projetos.forEach(function(p){ jaTem[p.id]=1; });
+          rx.data.forEach(function(p){ if(!jaTem[p.id]){ c.projetos.push(p); jaTem[p.id]=1; } }); }
+      }catch(e){}
       var primeiro=((c.nome||'').split(' ')[0])||c.nome||'';
       CLIENT=c.nome||CLIENT;
       if(typeof TERMOS!=='undefined'){
@@ -1401,22 +1432,40 @@
       var whoEl=document.getElementById('who'); if(whoEl) whoEl.textContent=c.nome||primeiro;
       document.querySelectorAll('.welcome-title').forEach(function(el){ if(/Olá/.test(el.textContent)) el.textContent='Olá, '+primeiro; });
       var projetos=(c.projetos||[]).filter(function(p){ return !p.arquivado; }); // arquivados ficam fora da Área do Cliente
+      // pós-projeto de cada projeto (consulta à parte: a coluna pode ainda não existir no banco)
+      try{ var idsPos=projetos.map(function(p){ return p.id; });
+        if(idsPos.length){ var rpos=await sb.from('projetos').select('id,pos_projeto').in('id',idsPos);
+          if(rpos&&!rpos.error) (rpos.data||[]).forEach(function(r){ projetos.forEach(function(p){ if(p.id===r.id) p.pos_projeto=r.pos_projeto; }); }); }
+      }catch(e){}
+      // situação de cada projeto: % só das etapas de projeto; pós-projeto (aprovações / habite-se) à parte
+      function infoProj(p){
+        var ets=(p.etapas||[]).slice().sort(etOrd), fz=window.POSP?POSP.fase(ets,p.pos_projeto):null;
+        var projEts=(fz&&fz.total)?ets.filter(function(e){ return !POSP.ehEtapaPos(e.nome); }):ets, at=etAtual(projEts);
+        var r={ ets:ets, fz:fz, pct:(fz&&fz.total)?fz.pct:etPct(ets), atual:at?at.nome:(ets.length?'entregue':'—'), sub:stTxtProj(p.status), stage:'' };
+        if(fz && fz.emPos && p.status!=='cancelado' && p.status!=='pausado'){
+          var falta=fz.linhas.filter(function(l){ return l.pend; }).map(function(l){ return l.orgao; }).concat(fz.posPend);
+          r.atual='Pós-projeto'; r.sub='pós-projeto';
+          r.stage='Etapas de projeto <b>100% concluídas</b> · aguardando '+ceC(falta.join(', ')||'pós-projeto');
+        } else if(fz && fz.completo && p.status!=='cancelado'){ r.atual='concluído'; r.sub='concluído'; r.stage='Projeto <b>concluído</b>'; }
+        else r.stage='Etapa atual — <b>'+ceC(r.atual)+'</b>';
+        return r;
+      }
       OBRAS={};
       projetos.forEach(function(p){
         var fin=Array.isArray(p.projetos_fin)?p.projetos_fin[0]:p.projetos_fin; if(fin){ p.valor_contrato=fin.valor_contrato; p.forma_pagamento=fin.forma_pagamento; }
-        var ets=(p.etapas||[]).slice().sort(etOrd), at=etAtual(ets);
-        OBRAS[p.id]={ title:p.nome, cliente:c.nome||'', status:p.status, meta:'<div><b>'+(c.nome||'')+'</b></div><div>'+stTxtProj(p.status)+'</div>', stage:'Etapa atual — <b>'+(at?at.nome:(ets.length?'entregue':'—'))+'</b>', pct:etPct(ets), etapas:ets, valor:p.valor_contrato, parcelas:p.parcelas||[], extras:p.recebimentos||[] };
+        var ip=infoProj(p), ets=ip.ets;
+        OBRAS[p.id]={ title:p.nome, cliente:c.nome||'', status:p.status, fz:ip.fz, meta:'<div><b>'+(c.nome||'')+'</b></div><div>'+ip.sub+'</div>', stage:ip.stage, pct:ip.pct, etapas:ets, valor:p.valor_contrato, parcelas:p.parcelas||[], extras:p.recebimentos||[] };
       });
       // "meus projetos"
       var obrasWrap=document.querySelector('#view-home .obras');
       if(obrasWrap){
         obrasWrap.innerHTML=projetos.map(function(p){
-          var ets=(p.etapas||[]).slice().sort(etOrd), at=etAtual(ets), pct=etPct(ets);
+          var ip=infoProj(p), pct=ip.pct;
           var st=(p.status==='concluido'||p.status==='pausado'||p.status==='cancelado')?p.status:'andamento';
           var ini=((p.nome||'?').trim().charAt(0)||'?').toUpperCase();
           return '<a class="obra" data-status="'+st+'" href="#obra-'+p.id+'">'
-            +'<div class="proj-main"><div class="proj-thumb">'+ini+'</div><div class="obra-info"><div class="obra-name">'+p.nome+'</div><div class="obra-sub">'+stTxtProj(p.status)+'</div></div></div>'
-            +'<div><div class="obra-stage">Etapa atual — <b>'+(at?at.nome:(ets.length?'entregue':'—'))+'</b></div><div class="pbar"><div class="pbar-fill" style="width:'+pct+'%"></div></div></div>'
+            +'<div class="proj-main"><div class="proj-thumb">'+ini+'</div><div class="obra-info"><div class="obra-name">'+p.nome+'</div><div class="obra-sub">'+ip.sub+'</div></div></div>'
+            +'<div><div class="obra-stage">'+ip.stage+'</div><div class="pbar"><div class="pbar-fill" style="width:'+pct+'%"></div></div></div>'
             +'<div class="proj-prog"><div class="proj-pct">'+pct+'%</div><div class="proj-prog-lbl">do projeto</div></div>'
             +'<span class="pbtn"><svg viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>abrir</span></a>';
         }).join('')||'<p class="note" style="color:var(--ink-3)">Você ainda não tem projetos vinculados.</p>';
@@ -1434,15 +1483,17 @@
       var clist=document.querySelector('#view-inicio .clist');
       if(clist){
         clist.innerHTML=projetos.map(function(p){
-          var ets=(p.etapas||[]).slice().sort(etOrd), at=etAtual(ets);
-          return '<li class="cli-td"><span class="dot"></span><div><div class="nm">'+p.nome+(at?' · '+at.nome:'')+'</div><div class="sb">'+stTxtProj(p.status)+'</div></div></li>';
+          var ip=infoProj(p);
+          return '<li class="cli-td"><span class="dot"></span><div><div class="nm">'+p.nome+' · '+ceC(ip.atual)+'</div><div class="sb">'+ip.sub+'</div></div></li>';
         }).join('')||'<li class="cli-td"><div><div class="sb">Sem projetos ainda.</div></div></li>';
       }
       // avisos derivados dos projetos reais
       if(typeof ACOMP!=='undefined'){
         Object.keys(ACOMP).forEach(function(k){ delete ACOMP[k]; });
-        projetos.forEach(function(p){ var ets=(p.etapas||[]).slice().sort(etOrd), at=etAtual(ets);
-          ACOMP[p.id]={ obra:p.nome, etapaAtual:at?at.nome:'—', status:(p.status==='concluido'?'concluído':'em andamento'), prev:null, termoPendente:false, ultima:null };
+        projetos.forEach(function(p){ var ip=infoProj(p);
+          ACOMP[p.id]={ obra:p.nome, etapaAtual:ip.atual,
+            texto:(ip.fz&&ip.fz.emPos&&p.status!=='pausado'&&p.status!=='cancelado')?(p.nome+' — 100% das etapas de projeto concluídas; aguardando o pós-projeto.'):((ip.fz&&ip.fz.completo&&p.status!=='cancelado')?(p.nome+' — projeto concluído.'):''), status:(p.status==='concluido'?'concluído':(ip.fz&&ip.fz.emPos?'etapas de projeto 100% concluídas':'em andamento')), prev:null, termoPendente:false, ultima:null,
+            pos:(ip.fz&&ip.fz.emPos)?ip.fz.linhas.filter(function(l){ return l.pend; }).map(function(l){ return l.orgao+': '+l.sitTxt; }).concat(ip.fz.posPend.map(function(n){ return n+': aguardando'; })):[] };
         });
         renderAvisos();
       }
