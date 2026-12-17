@@ -4279,7 +4279,8 @@
       if(cliProjsCard){ cliProjsCard.classList.remove('open'); var hh=cliProjsCard.querySelector('.acc-card-head'); if(hh) hh.setAttribute('aria-expanded','false'); }
       listEl.innerHTML='';
       if(!current || !current.key || current.isNew){ if(emptyEl){ emptyEl.hidden=false; emptyEl.textContent='Salve o cliente para vincular projetos.'; } if(countEl) countEl.textContent='· 0'; return; }
-      var res=await sb.from('projetos').select('id,nome,status,etapas(status)').or('cliente_id.eq.'+current.key+',cliente_ids.cs.{'+current.key+'}').order('criado_em',{ascending:true});
+      var res=await sb.from('projetos').select('id,nome,status,pos_projeto,etapas(nome,status)').or('cliente_id.eq.'+current.key+',cliente_ids.cs.{'+current.key+'}').order('criado_em',{ascending:true});
+      if(res.error) res=await sb.from('projetos').select('id,nome,status,etapas(nome,status)').or('cliente_id.eq.'+current.key+',cliente_ids.cs.{'+current.key+'}').order('criado_em',{ascending:true});
       if(res.error) res=await sb.from('projetos').select('id,nome,status,etapas(status)').eq('cliente_id',current.key).order('criado_em',{ascending:true});
       if(res.error){ if(emptyEl){ emptyEl.hidden=false; emptyEl.textContent='Erro ao carregar: '+res.error.message; } return; }
       var arr=res.data||[];
@@ -4287,11 +4288,12 @@
       if(!arr.length){ if(emptyEl){ emptyEl.hidden=false; emptyEl.textContent='Nenhum projeto vinculado a este cliente.'; } return; }
       if(emptyEl) emptyEl.hidden=true;
       listEl.innerHTML=arr.map(function(p){
-        var ets=p.etapas||[]; var total=ets.length, done=ets.filter(function(e){return e.status==='concluida';}).length;
+        var ets=p.etapas||[]; var fz=window.POSP?POSP.fase(ets,p.pos_projeto):null; if(fz&&fz.total) ets=ets.filter(function(e){ return !POSP.ehEtapaPos(e.nome); });
+        var total=ets.length, done=ets.filter(function(e){return e.status==='concluida';}).length;
         var pct=total?Math.round(done/total*100):0;
-        var st=p.status||'andamento';
-        var chip=st==='concluido'?'green':(st==='pausado'?'gray':(st==='cancelado'?'red':'amber'));
-        var chipt=st==='concluido'?'concluído':(st==='pausado'?'pausado':(st==='cancelado'?'cancelado':'em andamento'));
+        var st=p.status||'andamento'; if(st==='andamento' && fz && fz.emPos) st='pos';
+        var chip=st==='concluido'?'green':(st==='pos'?'slate':(st==='pausado'?'gray':(st==='cancelado'?'red':'amber')));
+        var chipt=st==='concluido'?'concluído':(st==='pos'?'pós-projeto':(st==='pausado'?'pausado':(st==='cancelado'?'cancelado':'em andamento')));
         return '<button type="button" class="cli-proj-row" data-obra="'+p.id+'" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px;background:var(--panel-2);border:none;border-radius:8px;padding:14px 16px;margin-bottom:8px;cursor:pointer;font-family:inherit">'
           +'<span style="flex:1;font-family:var(--display);font-weight:500;font-size:15px;color:var(--ink)">'+p.nome+'</span>'
           +'<span class="state '+chip+'">'+chipt+'</span>'
@@ -4869,6 +4871,7 @@
     if(novoPag) novoPag.addEventListener('click',function(){
       openModal('<div class="field"><label>'+MIC.pessoa+'Para</label><input id="pg-para" type="text" placeholder="Colaborador ou fornecedor"></div><div class="field"><label>'+MIC.doc+'Referente</label><input id="pg-ref" type="text" placeholder="Ex.: pró-labore · setembro"></div><div class="field"><label>'+MIC.data+'Vencimento</label><input id="pg-venc" type="date"></div><div class="field"><label>'+MIC.valor+'Valor</label><input id="pg-v" type="text" inputmode="decimal" value="R$ "></div><div class="field"><label>'+MIC.status+'Status</label><select id="pg-st"><option>a vencer</option><option>pago</option><option>vencido</option></select></div>','Novo pagamento','pagamento');
     });
+    function parseBRLrb(s){ return parseFloat(String(s||'0').replace(/[^0-9.,]/g,'').replace(/\./g,'').replace(',','.'))||0; }
     var PROJ_OPTS=[], RB_EDIT=null; /* RB_EDIT: id do recebimento em edição (null = novo) */
     async function openRecebimento(rec, copia){ /* copia=true: duplicar — abre preenchido, mas salva como novo */
       RB_EDIT=rec&&rec.id&&!copia?rec.id:null;
@@ -4880,7 +4883,9 @@
         +'<div class="field full"><label>'+MIC.obra+'Projeto</label><select id="rb-proj"></select><input id="rb-proj-nome" type="text" placeholder="Nome do projeto" style="margin-top:8px;display:none"></div>'
         +'<div class="field"><label>'+MIC.valor+'Valor</label><input id="rb-v" type="text" inputmode="decimal" value="R$ "></div>'
         +'<div class="field"><label>'+MIC.data+'Data</label><input id="rb-data" type="date"></div>'
-        +'<div class="field"><label>'+MIC.status+'Status</label><select id="rb-st"><option value="recebido">recebido</option><option value="a_receber">a receber</option></select></div>';
+        +'<div class="field"><label>'+MIC.status+'Status</label><select id="rb-st"><option value="recebido">recebido</option><option value="a_receber">a receber</option></select></div>'
+        +(RB_EDIT?'':'<div class="field"><label>'+MIC.doc+'Parcelas</label><select id="rb-np">'+Array.apply(null,{length:24}).map(function(_,i){ return '<option value="'+(i+1)+'">'+(i?((i+1)+'x'):'à vista (1x)')+'</option>'; }).join('')+'</select></div>'
+          +'<div class="field full" id="rb-parc-box" style="display:none"><p class="adm-note" style="margin:0 0 10px">As parcelas são calculadas a partir do <b>valor total</b> e do <b>1º vencimento</b>, uma por mês. Ajuste valor, data ou status de cada uma se precisar.</p><div id="rb-parc"></div></div>');
       openModal(html,RB_EDIT?'Editar recebimento':(copia?'Duplicar recebimento':'Novo recebimento'),'recebimento');
       var selCli=document.getElementById('rb-cli'), inCli=document.getElementById('rb-cli-nome');
       var selProj=document.getElementById('rb-proj'), inProj=document.getElementById('rb-proj-nome');
@@ -4895,6 +4900,28 @@
       fillProj('');
       selCli.addEventListener('change',function(){ inCli.style.display=this.value?'none':''; fillProj(this.value); inProj.style.display=selProj.value?'none':''; });
       selProj.addEventListener('change',function(){ inProj.style.display=this.value?'none':''; });
+      /* parcelas (só ao lançar novo): valor total dividido + vencimentos mês a mês */
+      (function(){
+        var np=document.getElementById('rb-np'), box=document.getElementById('rb-parc-box'), lista=document.getElementById('rb-parc'); if(!np||!box||!lista) return;
+        var vIn=document.getElementById('rb-v'), dIn=document.getElementById('rb-data'), stIn=document.getElementById('rb-st');
+        var lbV=vIn.closest('.field').querySelector('label'), lbD=dIn.closest('.field').querySelector('label');
+        var txV=lbV.innerHTML, txD=lbD.innerHTML;
+        function maisMeses(iso,k){ if(!iso) return ''; var a=iso.split('-').map(Number); var d=new Date(a[0],a[1]-1+k,1); var fim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(a[2],fim));
+          return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+        function gerar(){ var n=parseInt(np.value,10)||1;
+          box.style.display=n>1?'':'none'; stIn.closest('.field').style.display=n>1?'none':''; lbV.innerHTML=n>1?txV.replace('Valor','Valor total'):txV; lbD.innerHTML=n>1?txD.replace('Data','1º vencimento'):txD;
+          if(n<2){ lista.innerHTML=''; return; }
+          var tot=Math.round((parseBRLrb(vIn.value)||0)*100), base=Math.floor(tot/n), resto=tot-base*n;
+          var h='';
+          for(var i=0;i<n;i++){ var cent=base+(i===n-1?resto:0);
+            h+='<div class="rb-pc" style="display:grid;grid-template-columns:52px 1fr 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px">'
+              +'<span style="font-size:13px;color:var(--ink-3)">'+(i+1)+'/'+n+'</span>'
+              +'<input type="text" inputmode="decimal" data-pc="v" value="'+fmtBRL2(cent/100)+'" aria-label="valor da parcela '+(i+1)+'">'
+              +'<input type="date" data-pc="d" value="'+maisMeses(dIn.value,i)+'" aria-label="vencimento da parcela '+(i+1)+'">'
+              +'<select data-pc="s" aria-label="status da parcela '+(i+1)+'"><option value="a_receber">a receber</option><option value="recebido">recebido</option></select></div>'; }
+          lista.innerHTML=h; }
+        np.addEventListener('change',gerar); vIn.addEventListener('change',gerar); dIn.addEventListener('change',gerar);
+      })();
       /* edição: preenche com os dados do recebimento escolhido */
       if(rec){
         document.getElementById('rb-desc').value=rec.descricao&&rec.descricao!=='—'?rec.descricao:'';
@@ -4940,6 +4967,15 @@
         var reg={ descricao:(document.getElementById('rb-desc').value||'—').trim()||'—', valor:rv, data:document.getElementById('rb-data').value||null, status:document.getElementById('rb-st').value,
           cliente_id:cliId, cliente_nome:cliNome||null, projeto_id:projId, projeto_nome:projNome||null };
         var editId=RB_EDIT; RB_EDIT=null;
+        /* várias parcelas: um recebimento por parcela ("Descrição — parcela 1/3") */
+        var pcs=[].slice.call(document.querySelectorAll('#rb-parc .rb-pc'));
+        if(!editId && pcs.length>1){
+          var regs=pcs.map(function(row,i){ return Object.assign({},reg,{ descricao:reg.descricao+' — parcela '+(i+1)+'/'+pcs.length, valor:parseBRLrb(row.querySelector('[data-pc="v"]').value)||0, data:row.querySelector('[data-pc="d"]').value||null, status:row.querySelector('[data-pc="s"]').value }); });
+          sb.from('recebimentos').insert(regs).then(function(r){
+            if(r.error && /column|schema/i.test(r.error.message||'')) return sb.from('recebimentos').insert(regs.map(function(x){ return {descricao:x.descricao,valor:x.valor,data:x.data,status:x.status}; }));
+            return r;
+          }).then(function(r){ if(r && r.error) alert('Erro ao salvar as parcelas: '+r.error.message); else { if(typeof carregarFinanceiroConsolidado==='function') carregarFinanceiroConsolidado(); if(typeof fillObra==='function' && obraId && projId===obraId) fillObra(); } });
+        } else
         if(editId){ /* edição de um recebimento já lançado */
           sb.from('recebimentos').update(reg).eq('id',editId).then(function(r){
             if(r.error && /column|schema/i.test(r.error.message||'')) return sb.from('recebimentos').update({descricao:reg.descricao,valor:reg.valor,data:reg.data,status:reg.status}).eq('id',editId);
@@ -5379,7 +5415,9 @@
     function setNum(id,n){ var el=document.getElementById(id); if(el) el.textContent=n; }
     async function renderStatsHome(){
       var hoje=new Date(); hoje.setHours(0,0,0,0); var ht=hoje.getTime(), lim7=ht+7*86400000;
-      try{ var rp=await sb.from('projetos').select('status,arquivado'); var proj=(rp&&rp.data?rp.data:[]).filter(function(p){return !p.arquivado;}); setNum('st-projetos', proj.filter(function(p){return (p.status||'andamento')==='andamento';}).length); }catch(e){}
+      try{ var rp=await sb.from('projetos').select('status,arquivado,pos_projeto,etapas(nome,status)'); if(rp&&rp.error) rp=await sb.from('projetos').select('status,arquivado,etapas(nome,status)'); if(rp&&rp.error) rp=await sb.from('projetos').select('status,arquivado');
+        var proj=(rp&&rp.data?rp.data:[]).filter(function(p){return !p.arquivado;}); /* projeto em pós-projeto não conta como em andamento */
+        setNum('st-projetos', proj.filter(function(p){ return (p.status||'andamento')==='andamento' && !(window.POSP && p.etapas && POSP.fase(p.etapas,p.pos_projeto).emPos); }).length); }catch(e){}
       var pend=0, prazos=0; await ensureMeuId();
       // "tarefas pendentes" = o mesmo que o painel de tarefas mostra em "Só as minhas" nas colunas "A fazer" e "Em andamento"
       var PZ={}; /* projetos pausados não entram na contagem (igual ao quadro de tarefas) */

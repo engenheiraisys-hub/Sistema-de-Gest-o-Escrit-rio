@@ -1103,6 +1103,7 @@
     <p class="proj-note" style="margin-top:-14px">Acompanhe os projetos do escritório e seu progresso atual.</p>
     <div class="filters" role="tablist" aria-label="Filtrar projetos">
       <button class="filter" role="tab" aria-selected="true" data-filter="andamento" style="--fc:var(--amber)">Em andamento</button>
+      <button class="filter" role="tab" aria-selected="false" data-filter="pos" style="--fc:var(--slate,#5F7C8A)">Pós-projeto</button>
       <button class="filter" role="tab" aria-selected="false" data-filter="concluido" style="--fc:var(--green)">Concluído</button>
       <button class="filter" role="tab" aria-selected="false" data-filter="pausado" style="--fc:var(--gray)">Pausado</button>
       <button class="filter" role="tab" aria-selected="false" data-filter="cancelado" style="--fc:var(--red)">Cancelado</button>
@@ -2740,7 +2741,7 @@
     var MEU_NOME='';
     async function logAtividade(texto){ await ensureMeuId(); if(!MEU_ID) return; if(!MEU_NOME){ try{ var pf=await meuPerfil(); MEU_NOME=(pf&&pf.nome)||'Colaborador'; }catch(e){ MEU_NOME='Colaborador'; } } try{ sb.from('atividades').insert({texto:texto,autor_id:MEU_ID,autor_nome:MEU_NOME}).then(function(){ if(typeof renderRegistro==='function') renderRegistro(); }); }catch(e){} }
     async function renderRegistro(){ var ul=document.getElementById('recent-list'); if(!ul) return; var itens=[]; try{ var ini=new Date(); ini.setHours(0,0,0,0); ini.setDate(ini.getDate()-((ini.getDay()+6)%7)); /* segunda-feira, 0h: a lista zera a cada inicio de semana */ var r=await sb.from('atividades').select('texto,autor_nome,criado_em').gte('criado_em',ini.toISOString()).order('criado_em',{ascending:false}).limit(300); itens=(r&&r.data?r.data:[]); /* de toda a equipe, a mais recente em cima */ }catch(e){} ul.innerHTML = itens.length ? itens.map(function(i){ return '<li class="recent-row"><span class="rc-ico">•</span><span>'+(i.autor_nome?'<b>'+ce(i.autor_nome)+'</b> ':'')+ce(i.texto)+'</span><span class="rc-when">'+ageTxt(diasDe(i.criado_em))+'</span></li>'; }).join('') : '<li class="recent-row"><span style="color:var(--ink-3)">Sem atividades registradas nesta semana.</span></li>'; }
-    async function renderStatsHomeColab(){ await ensureMeuId(); var hoje=new Date(); hoje.setHours(0,0,0,0); var ht=hoje.getTime(), lim7=ht+7*86400000; try{ var rp=await sb.from('projetos').select('status,arquivado'); var proj=(rp&&rp.data?rp.data:[]).filter(function(p){return !p.arquivado;}); var el=document.getElementById('st-projetos'); if(el) el.textContent=proj.filter(function(p){return (p.status||'andamento')==='andamento';}).length; }catch(e){} var pend=0,prazos=0; var PZ={}; /* projetos pausados não entram na contagem (igual ao quadro de tarefas) */ try{ var rpz=await sb.from('projetos').select('nome').eq('status','pausado'); (rpz&&rpz.data?rpz.data:[]).forEach(function(p){ PZ[String(p.nome||'').trim().toLowerCase()]=1; }); }catch(e){} try{ var re=await sb.from('etapas').select('status,kanban,prazo_fim,responsavel_id,projetos(status)'); (re&&re.data?re.data:[]).forEach(function(e){ if(e.projetos&&e.projetos.status==='pausado') return; if(String(e.responsavel_id)!==String(MEU_ID)) return; if(e.status!=='concluida' && e.kanban!=='revisao' && e.kanban!=='aprov' && e.kanban!=='cliente') pend++; /* só o que está em "A fazer" e "Em andamento" */ if(e.prazo_fim){ var f=new Date(e.prazo_fim+'T00:00:00').getTime(); if(f>=ht&&f<=lim7) prazos++; } }); }catch(e){} try{ var rt=await sb.from('tarefas').select('col,chk,kanban,data_fim,responsavel_id,meta'); (rt&&rt.data?rt.data:[]).forEach(function(t){ if(PZ[String(t.meta||'').trim().toLowerCase()]) return; if(t.responsavel_id && String(t.responsavel_id)!==String(MEU_ID)) return; /* igual ao painel em "Só as minhas": as suas e as sem responsável */ var chk=Array.isArray(t.chk)?t.chk:[]; var esp=(t.kanban==='revisao'||t.kanban==='aprov'||t.kanban==='cliente'); var concl=!esp&&t.kanban!=='afazer'&&t.kanban!=='andamento'&&((chk.length&&chk.every(function(i){return i.done;}))||t.col==='concluido'); if(!esp && !concl) pend++; if(t.data_fim){ var f=new Date(t.data_fim+'T00:00:00').getTime(); if(f>=ht&&f<=lim7) prazos++; } }); }catch(e){} var a=document.getElementById('st-tarefas'); if(a) a.textContent=pend; var b=document.getElementById('st-prazos'); if(b) b.textContent=prazos; }
+    async function renderStatsHomeColab(){ await ensureMeuId(); var hoje=new Date(); hoje.setHours(0,0,0,0); var ht=hoje.getTime(), lim7=ht+7*86400000; try{ var rp=await sb.from('projetos').select('status,arquivado,pos_projeto,etapas(nome,status)'); if(rp&&rp.error) rp=await sb.from('projetos').select('status,arquivado,etapas(nome,status)'); if(rp&&rp.error) rp=await sb.from('projetos').select('status,arquivado'); var proj=(rp&&rp.data?rp.data:[]).filter(function(p){return !p.arquivado;}); var el=document.getElementById('st-projetos'); if(el) el.textContent=proj.filter(function(p){return (p.status||'andamento')==='andamento' && !(window.POSP && p.etapas && POSP.fase(p.etapas,p.pos_projeto).emPos);}).length; }catch(e){} var pend=0,prazos=0; var PZ={}; /* projetos pausados não entram na contagem (igual ao quadro de tarefas) */ try{ var rpz=await sb.from('projetos').select('nome').eq('status','pausado'); (rpz&&rpz.data?rpz.data:[]).forEach(function(p){ PZ[String(p.nome||'').trim().toLowerCase()]=1; }); }catch(e){} try{ var re=await sb.from('etapas').select('status,kanban,prazo_fim,responsavel_id,projetos(status)'); (re&&re.data?re.data:[]).forEach(function(e){ if(e.projetos&&e.projetos.status==='pausado') return; if(String(e.responsavel_id)!==String(MEU_ID)) return; if(e.status!=='concluida' && e.kanban!=='revisao' && e.kanban!=='aprov' && e.kanban!=='cliente') pend++; /* só o que está em "A fazer" e "Em andamento" */ if(e.prazo_fim){ var f=new Date(e.prazo_fim+'T00:00:00').getTime(); if(f>=ht&&f<=lim7) prazos++; } }); }catch(e){} try{ var rt=await sb.from('tarefas').select('col,chk,kanban,data_fim,responsavel_id,meta'); (rt&&rt.data?rt.data:[]).forEach(function(t){ if(PZ[String(t.meta||'').trim().toLowerCase()]) return; if(t.responsavel_id && String(t.responsavel_id)!==String(MEU_ID)) return; /* igual ao painel em "Só as minhas": as suas e as sem responsável */ var chk=Array.isArray(t.chk)?t.chk:[]; var esp=(t.kanban==='revisao'||t.kanban==='aprov'||t.kanban==='cliente'); var concl=!esp&&t.kanban!=='afazer'&&t.kanban!=='andamento'&&((chk.length&&chk.every(function(i){return i.done;}))||t.col==='concluido'); if(!esp && !concl) pend++; if(t.data_fim){ var f=new Date(t.data_fim+'T00:00:00').getTime(); if(f>=ht&&f<=lim7) prazos++; } }); }catch(e){} var a=document.getElementById('st-tarefas'); if(a) a.textContent=pend; var b=document.getElementById('st-prazos'); if(b) b.textContent=prazos; }
     async function renderAgendaHoje(){
       var ul=document.getElementById('today-list'); if(!ul) return;
       await ensureMeuId();
@@ -2791,7 +2792,8 @@
     async function renderCentralColab(){
       var projsEl=document.getElementById('projs'); if(!projsEl) return;
       projsEl.innerHTML='<p class="proj-cli" style="padding:14px 2px">carregando…</p>';
-      var res=await sb.from('projetos').select('id,nome,status,arquivado,imagem_path,clientes(nome,cidade),etapas(nome,ordem,status)');
+      var res=await sb.from('projetos').select('id,nome,status,arquivado,imagem_path,pos_projeto,clientes(nome,cidade),etapas(nome,ordem,status)');
+      if(res.error){ res=await sb.from('projetos').select('id,nome,status,arquivado,imagem_path,clientes(nome,cidade),etapas(nome,ordem,status)'); }
       if(res.error){ res=await sb.from('projetos').select('id,nome,status,arquivado,clientes(nome,cidade),etapas(nome,ordem,status)'); }
       if(res.error){ res=await sb.from('projetos').select('id,nome,status,clientes(nome,cidade),etapas(nome,ordem,status)'); }
       if(res.error){ projsEl.innerHTML='<p class="proj-cli" style="padding:14px 2px">Erro ao carregar projetos.</p>'; return; }
@@ -2803,13 +2805,14 @@
       todos.forEach(function(p){
         var arquivado=!!p.arquivado; if(arquivado && !arqEl) return;
         var ets=(p.etapas||[]).slice().sort(function(a,b){return (a.ordem||0)-(b.ordem||0);});
+        var fz=window.POSP?POSP.fase(ets,p.pos_projeto):null; if(fz&&fz.total) ets=ets.filter(function(e){ return !POSP.ehEtapaPos(e.nome); }); // % = só etapas de projeto
         var total=ets.length, done=ets.filter(function(e){return e.status==='concluida';}).length;
         var pct=total?Math.round(done/total*100):0;
         var atual=ets.filter(function(e){return e.status!=='concluida';})[0];
         var etapaNome=atual?atual.nome:(total?'entregue':'—');
-        var st=p.status||'andamento';
-        var stCls=st==='concluido'?'green':(st==='pausado'?'gray':(st==='cancelado'?'red':'amber'));
-        var stTxt=st==='concluido'?'concluído':(st==='pausado'?'pausado':(st==='cancelado'?'cancelado':'em andamento'));
+        var st=p.status||'andamento'; if(st==='andamento' && fz && fz.emPos){ st='pos'; etapaNome='pós-projeto — '+(fz.linhas.filter(function(l){return l.pend;}).map(function(l){return l.orgao;}).concat(fz.posPend).join(', ')||'pendente'); }
+        var stCls=st==='concluido'?'green':(st==='pos'?'slate':(st==='pausado'?'gray':(st==='cancelado'?'red':'amber')));
+        var stTxt=st==='concluido'?'concluído':(st==='pos'?'pós-projeto':(st==='pausado'?'pausado':(st==='cancelado'?'cancelado':'em andamento')));
         var cliNome=p.clientes?ce(p.clientes.nome||''):'', cidade=(p.clientes&&p.clientes.cidade)?ce(p.clientes.cidade):'';
         var ini=(String(p.nome||'').trim().charAt(0)||'·').toUpperCase();
         var thumb=ce(ini); if(p.imagem_path){ try{ var pu=sb.storage.from('projeto-capas').getPublicUrl(p.imagem_path); if(pu&&pu.data&&pu.data.publicUrl) thumb='<img src="'+ce(pu.data.publicUrl).replace(/"/g,'&quot;')+'" alt="">'; }catch(e){} }
@@ -3000,14 +3003,17 @@
         if(card){ card.classList.remove('open'); var hh=card.querySelector('.acc-card-head'); if(hh) hh.setAttribute('aria-expanded','false'); }
         le.innerHTML='';
         if(!current || !current.key || current.isNew){ if(ee){ ee.hidden=false; ee.textContent='Salve o cliente para vincular projetos.'; } if(ce2) ce2.textContent='· 0'; return; }
-        var res=await sb.from('projetos').select('id,nome,status,etapas(status)').eq('cliente_id',current.key).order('criado_em',{ascending:true});
+        var res=await sb.from('projetos').select('id,nome,status,pos_projeto,etapas(nome,status)').eq('cliente_id',current.key).order('criado_em',{ascending:true});
+        if(res.error) res=await sb.from('projetos').select('id,nome,status,etapas(nome,status)').eq('cliente_id',current.key).order('criado_em',{ascending:true});
         if(res.error){ if(ee){ ee.hidden=false; ee.textContent='Erro ao carregar: '+res.error.message; } return; }
         var arr=res.data||[]; if(ce2) ce2.textContent='· '+arr.length;
         if(!arr.length){ if(ee){ ee.hidden=false; ee.textContent='Nenhum projeto vinculado a este cliente.'; } return; }
         if(ee) ee.hidden=true;
         le.innerHTML=arr.map(function(p){
-          var ets=p.etapas||[], total=ets.length, done=ets.filter(function(e){ return e.status==='concluida'; }).length, pct=total?Math.round(done/total*100):0;
-          var st=p.status||'andamento', chip=st==='concluido'?'green':(st==='pausado'?'gray':(st==='cancelado'?'red':'amber')), chipt=st==='concluido'?'concluído':(st==='pausado'?'pausado':(st==='cancelado'?'cancelado':'em andamento'));
+          var ets=p.etapas||[], fz=window.POSP?POSP.fase(ets,p.pos_projeto):null; if(fz&&fz.total) ets=ets.filter(function(e){ return !POSP.ehEtapaPos(e.nome); });
+          var total=ets.length, done=ets.filter(function(e){ return e.status==='concluida'; }).length, pct=total?Math.round(done/total*100):0;
+          var st=p.status||'andamento'; if(st==='andamento' && fz && fz.emPos) st='pos';
+          var chip=st==='concluido'?'green':(st==='pos'?'slate':(st==='pausado'?'gray':(st==='cancelado'?'red':'amber'))), chipt=st==='concluido'?'concluído':(st==='pos'?'pós-projeto':(st==='pausado'?'pausado':(st==='cancelado'?'cancelado':'em andamento')));
           return '<button type="button" data-obra="'+p.id+'" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px;background:var(--panel-2);border:none;border-radius:8px;padding:14px 16px;margin-bottom:8px;cursor:pointer;font-family:inherit">'
             +'<span style="flex:1;font-family:var(--display);font-weight:500;font-size:15px;color:var(--ink)">'+h(p.nome)+'</span><span class="state '+chip+'">'+chipt+'</span>'
             +'<span style="font-size:12px;color:var(--ink-3);min-width:38px;text-align:right">'+pct+'%</span></button>';

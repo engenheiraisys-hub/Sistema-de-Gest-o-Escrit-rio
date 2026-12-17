@@ -1462,6 +1462,7 @@
         obrasWrap.innerHTML=projetos.map(function(p){
           var ip=infoProj(p), pct=ip.pct;
           var st=(p.status==='concluido'||p.status==='pausado'||p.status==='cancelado')?p.status:'andamento';
+          if(st==='andamento' && ip.fz && ip.fz.emPos) st='pos';
           var ini=((p.nome||'?').trim().charAt(0)||'?').toUpperCase();
           return '<a class="obra" data-status="'+st+'" href="#obra-'+p.id+'">'
             +'<div class="proj-main"><div class="proj-thumb">'+ini+'</div><div class="obra-info"><div class="obra-name">'+p.nome+'</div><div class="obra-sub">'+ip.sub+'</div></div></div>'
